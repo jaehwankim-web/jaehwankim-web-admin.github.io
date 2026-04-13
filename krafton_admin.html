@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KRAFTON HR | 직책보임 관리자</title>
+<style>
+  :root {
+    --black: #0a0a0a;
+    --orange: #e8401c;
+    --white: #ffffff;
+    --gray-50: #f9f9f9;
+    --gray-100: #f0f0f0;
+    --gray-200: #e4e4e4;
+    --gray-400: #a0a0a0;
+    --gray-600: #666666;
+    --gray-800: #2a2a2a;
+    --font: 'Pretendard', 'Apple SD Gothic Neo', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font);
+    background: var(--gray-50);
+    color: var(--black);
+    min-height: 100vh;
+  }
+
+  /* ── 헤더 ── */
+  .header {
+    background: var(--black);
+    padding: 0 32px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .header-logo { color: var(--white); font-size: 15px; font-weight: 900; letter-spacing: .1em; }
+  .header-sub  { color: var(--gray-400); font-size: 12px; }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .btn-refresh {
+    background: var(--orange);
+    color: var(--white);
+    border: none;
+    border-radius: 6px;
+    padding: 7px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--font);
+    transition: opacity .15s;
+  }
+  .btn-refresh:hover { opacity: .85; }
+  .btn-refresh:disabled { opacity: .5; cursor: not-allowed; }
+  .sync-status { font-size: 11px; color: var(--gray-400); }
+
+  /* ── 메인 ── */
+  .main { max-width: 1400px; margin: 0 auto; padding: 28px 32px; }
+
+  /* ── 통계 카드 ── */
+  .stats-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .month-select {
+    font-family: var(--font);
+    font-size: 13px;
+    border: 1.5px solid var(--gray-200);
+    border-radius: 8px;
+    padding: 8px 12px;
+    background: var(--white);
+    cursor: pointer;
+    color: var(--black);
+    outline: none;
+  }
+  .stat-cards {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    flex: 1;
+  }
+  .stat-card {
+    background: var(--white);
+    border: 1.5px solid var(--gray-200);
+    border-radius: 10px;
+    padding: 14px 20px;
+    min-width: 120px;
+    flex: 1;
+  }
+  .stat-card-label { font-size: 11px; color: var(--gray-400); font-weight: 500; margin-bottom: 4px; }
+  .stat-card-value { font-size: 26px; font-weight: 800; color: var(--black); }
+  .stat-card.total  .stat-card-value { color: var(--orange); }
+  .stat-card.c-blue .stat-card-value { color: #2563eb; }
+  .stat-card.c-purple .stat-card-value { color: #7c3aed; }
+  .stat-card.c-amber .stat-card-value { color: #d97706; }
+  .stat-card.c-red .stat-card-value { color: #dc2626; }
+
+  /* ── 필터바 ── */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--white);
+    border: 1.5px solid var(--gray-200);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .filter-bar select, .filter-bar input {
+    font-family: var(--font);
+    font-size: 13px;
+    border: 1.5px solid var(--gray-200);
+    border-radius: 7px;
+    padding: 7px 11px;
+    background: var(--gray-50);
+    outline: none;
+    color: var(--black);
+  }
+  .filter-bar input { flex: 1; min-width: 200px; }
+  .result-count { font-size: 13px; color: var(--gray-400); margin-left: auto; }
+  .btn-csv {
+    background: var(--gray-800);
+    color: var(--white);
+    border: none;
+    border-radius: 7px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--font);
+  }
+
+  /* ── 테이블 ── */
+  .table-wrap {
+    background: var(--white);
+    border: 1.5px solid var(--gray-200);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { background: var(--black); }
+  thead th {
+    padding: 12px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--gray-400);
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  tbody tr {
+    border-bottom: 1px solid var(--gray-100);
+    cursor: pointer;
+    transition: background .1s;
+  }
+  tbody tr:hover { background: var(--gray-50); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody td {
+    padding: 11px 14px;
+    font-size: 13px;
+    color: var(--gray-800);
+    white-space: nowrap;
+  }
+  .td-id { font-family: monospace; font-size: 11px; color: var(--gray-400); max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+  .badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge-appoint { background: #dbeafe; color: #1d4ed8; }
+  .badge-dismiss { background: #fee2e2; color: #dc2626; }
+  .td-memo input {
+    font-family: var(--font);
+    font-size: 11px;
+    width: 100%;
+    border: 1px solid var(--gray-200);
+    border-radius: 5px;
+    padding: 4px 8px;
+    background: transparent;
+    outline: none;
+    min-width: 110px;
+  }
+  .td-memo input:focus { border-color: var(--orange); background: var(--white); }
+
+  /* ── 빈 상태 ── */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--gray-400);
+  }
+  .empty-state-icon { font-size: 36px; margin-bottom: 12px; }
+  .empty-state-text { font-size: 14px; }
+
+  /* ── 로딩 ── */
+  .loading-row td { text-align: center; padding: 40px; color: var(--gray-400); font-size: 14px; }
+
+  /* ── 상세 모달 ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.6);
+    z-index: 200;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 20px;
+    overflow-y: auto;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--white);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 680px;
+    overflow: hidden;
+    animation: fadeUp .2s ease;
+  }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+  .modal-header {
+    background: var(--black);
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-title { color: var(--white); font-size: 15px; font-weight: 700; }
+  .modal-sub { color: var(--gray-400); font-size: 11px; margin-top: 2px; }
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--gray-400);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 4px;
+    line-height: 1;
+  }
+  .modal-body { padding: 24px; }
+  .modal-section { margin-bottom: 20px; }
+  .modal-section-title {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--gray-400);
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--gray-100);
+    margin-bottom: 12px;
+  }
+  .modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .modal-field-label { font-size: 10px; color: var(--gray-400); font-weight: 500; margin-bottom: 3px; }
+  .modal-field-value { font-size: 13px; color: var(--gray-800); font-weight: 500; }
+  .modal-field-value.textarea { background: var(--gray-50); border-radius: 7px; padding: 10px 12px; font-size: 12px; line-height: 1.7; white-space: pre-wrap; }
+  .modal-field.wide { grid-column: span 2; }
+  .modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--gray-100);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .btn-print {
+    background: var(--gray-100);
+    color: var(--gray-800);
+    border: none;
+    border-radius: 7px;
+    padding: 9px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--font);
+  }
+  .btn-close-modal {
+    background: var(--black);
+    color: var(--white);
+    border: none;
+    border-radius: 7px;
+    padding: 9px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--font);
+  }
+
+  /* ── 토스트 ── */
+  .toast {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--black);
+    color: var(--white);
+    padding: 11px 22px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    transition: all .25s;
+    pointer-events: none;
+    z-index: 999;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- 헤더 -->
+<header class="header">
+  <div>
+    <div class="header-logo">KRAFTON | HR PLANNING TEAM</div>
+  </div>
+  <div class="header-right">
+    <span class="sync-status" id="syncStatus">-</span>
+    <button class="btn-refresh" id="btnRefresh">↻ 데이터 새로고침</button>
+  </div>
+</header>
+
+<!-- 메인 -->
+<main class="main">
+
+  <!-- 통계 -->
+  <div class="stats-bar">
+    <select class="month-select" id="monthSelect">
+      <option value="">전체 기간</option>
+    </select>
+    <div class="stat-cards">
+      <div class="stat-card total">
+        <div class="stat-card-label">전체</div>
+        <div class="stat-card-value" id="s-total">0</div>
+      </div>
+      <div class="stat-card c-blue">
+        <div class="stat-card-label">팀장 보임</div>
+        <div class="stat-card-value" id="s-team-ap">0</div>
+      </div>
+      <div class="stat-card c-purple">
+        <div class="stat-card-label">실장 보임</div>
+        <div class="stat-card-value" id="s-exec-ap">0</div>
+      </div>
+      <div class="stat-card c-amber">
+        <div class="stat-card-label">팀장 해임</div>
+        <div class="stat-card-value" id="s-team-dm">0</div>
+      </div>
+      <div class="stat-card c-red">
+        <div class="stat-card-label">실장 해임</div>
+        <div class="stat-card-value" id="s-exec-dm">0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 필터바 -->
+  <div class="filter-bar">
+    <select id="fType">
+      <option value="">유형 전체</option>
+      <option value="보임">보임</option>
+      <option value="보임해제">보임해제</option>
+    </select>
+    <select id="fReqType">
+      <option value="">요청구분 전체</option>
+      <option value="팀장보임">팀장 보임</option>
+      <option value="실장보임">실장 보임</option>
+      <option value="팀장해임">팀장 해임</option>
+      <option value="실장해임">실장 해임</option>
+    </select>
+    <input type="text" id="fSearch" placeholder="🔍 이름, 사번, 조직 검색...">
+    <span class="result-count" id="resultCount">0건</span>
+    <button class="btn-csv" id="btnCsv">↓ CSV</button>
+  </div>
+
+  <!-- 테이블 -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>접수번호</th>
+          <th>유형</th>
+          <th>요청자</th>
+          <th>대상자</th>
+          <th>요청 구분</th>
+          <th>현 조직</th>
+          <th>요청일</th>
+          <th>접수일시</th>
+          <th>비고</th>
+        </tr>
+      </thead>
+      <tbody id="tbody">
+        <tr class="loading-row"><td colspan="9">↻ 데이터를 불러오는 중...</td></tr>
+      </tbody>
+    </table>
+    <div class="empty-state" id="emptyState" style="display:none;">
+      <div class="empty-state-icon">📭</div>
+      <div class="empty-state-text">검색 결과가 없습니다.</div>
+    </div>
+  </div>
+
+</main>
+
+<!-- 상세 모달 -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modalTitle">-</div>
+        <div class="modal-sub"  id="modalSub">-</div>
+      </div>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn-print" id="btnPrint">🖨 PDF 출력</button>
+      <button class="btn-close-modal" id="btnCloseModal">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 토스트 -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── 설정 ──────────────────────────────────────
+const GS_URL  = 'https://script.google.com/macros/s/AKfycbyCex96SqjelBIcnBefwZXi_XZ_AjSHtbHiG04kt-Yu2N8MQyhF_IPRwXm1ZHRM7IU/exec';
+const GS_PASS = 'hr2026';
+
+// ── 상태 ──────────────────────────────────────
+let allData = [];
+let currentId = null;
+
+// ── 초기화 ──────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  loadData();
+
+  document.getElementById('btnRefresh').addEventListener('click', loadData);
+  document.getElementById('monthSelect').addEventListener('change', () => { renderStats(); renderTable(); });
+  document.getElementById('fType').addEventListener('change', renderTable);
+  document.getElementById('fReqType').addEventListener('change', renderTable);
+  document.getElementById('fSearch').addEventListener('input', renderTable);
+  document.getElementById('btnCsv').addEventListener('click', exportCSV);
+  document.getElementById('modalClose').addEventListener('click', closeModal);
+  document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+  document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+  document.getElementById('btnPrint').addEventListener('click', () => { if (currentId) printDetail(currentId); });
+});
+
+// ── 데이터 로드 (JSONP) ──────────────────────────────────────
+function loadData() {
+  const btn = document.getElementById('btnRefresh');
+  const status = document.getElementById('syncStatus');
+  btn.disabled = true;
+  btn.textContent = '로딩 중...';
+  status.textContent = '불러오는 중...';
+
+  const cbName = '_adminCb_' + Date.now();
+  const url = GS_URL + '?action=getAll&pass=' + encodeURIComponent(GS_PASS) + '&callback=' + cbName;
+  const script = document.createElement('script');
+  const timer = setTimeout(() => {
+    cleanup();
+    showToast('시간 초과 — 다시 시도해주세요.', true);
+    resetBtn();
+  }, 15000);
+
+  function cleanup() { clearTimeout(timer); delete window[cbName]; script.remove(); }
+
+  window[cbName] = (res) => {
+    cleanup();
+    if (res && Array.isArray(res.data)) {
+      allData = res.data.map(r => ({
+        id:               String(r.id || ''),
+        formType:         r.formType || '',
+        reqType:          r.reqType  || '',
+        reqName:          r.reqName  || '',
+        reqOrg:           r.reqOrg   || '',
+        reqEmail:         r.reqEmail || '',
+        targetName:       r.targetName || '',
+        targetId:         r.targetId   || '',
+        reqDate:          r.reqDate    || '',
+        curOrg:           r.curOrg     || '',
+        newOrg:           r.newOrg     || '',
+        curPos:           r.curPos     || '',
+        newPos:           r.newPos     || '',
+        reason:           r.reason     || '',
+        reasons:          r.reasons    || '',
+        interviewDate:    r.interviewDate    || '',
+        interviewName:    r.interviewName    || '',
+        interviewContent: r.interviewContent || '',
+        reaction:         r.reaction  || '',
+        opinion:          r.opinion   || '',
+        recommender:      r.recommender || '',
+        topLeader:        r.topLeader   || '',
+        collab1_name:     r.collab1_name || '',
+        collab2_name:     r.collab2_name || '',
+        status:           r.status    || '대기',
+        submittedAt:      r.submittedAt || '',
+        memo:             r.memo || '',
+      }));
+      updateMonthOptions();
+      renderStats();
+      renderTable();
+      status.textContent = allData.length + '건 · ' + new Date().toLocaleTimeString('ko-KR');
+      showToast(allData.length + '건 로드 완료');
+    } else {
+      showToast('데이터가 없거나 오류가 발생했습니다.', true);
+      status.textContent = '로드 실패';
+    }
+    resetBtn();
+  };
+
+  script.onerror = () => { cleanup(); showToast('스크립트 로드 오류', true); resetBtn(); status.textContent = '오류'; };
+  script.src = url;
+  document.head.appendChild(script);
+
+  function resetBtn() {
+    btn.disabled = false;
+    btn.textContent = '↻ 데이터 새로고침';
+  }
+}
+
+// ── 월 옵션 ──────────────────────────────────────
+function updateMonthOptions() {
+  const months = [...new Set(allData.map(r => (r.submittedAt || r.reqDate || '').slice(0,7)).filter(Boolean))].sort().reverse();
+  const sel = document.getElementById('monthSelect');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">전체 기간</option>' + months.map(m => `<option value="${m}"${m===cur?' selected':''}>${m}</option>`).join('');
+}
+
+// ── 통계 ──────────────────────────────────────
+function renderStats() {
+  const month = document.getElementById('monthSelect').value;
+  const d = month ? allData.filter(r => (r.submittedAt||r.reqDate||'').startsWith(month)) : allData;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('s-total',   d.length);
+  set('s-team-ap', d.filter(r => r.reqType === '팀장보임').length);
+  set('s-exec-ap', d.filter(r => r.reqType === '실장보임').length);
+  set('s-team-dm', d.filter(r => r.reqType === '팀장해임').length);
+  set('s-exec-dm', d.filter(r => r.reqType === '실장해임').length);
+}
+
+// ── 테이블 렌더 ──────────────────────────────────────
+function renderTable() {
+  const type    = document.getElementById('fType').value;
+  const reqType = document.getElementById('fReqType').value;
+  const search  = document.getElementById('fSearch').value.toLowerCase();
+  const month   = document.getElementById('monthSelect').value;
+
+  const filtered = allData.filter(r => {
+    if (type    && r.formType !== type)    return false;
+    if (reqType && r.reqType  !== reqType) return false;
+    if (month   && !(r.submittedAt||r.reqDate||'').startsWith(month)) return false;
+    if (search  && ![r.reqName,r.targetName,r.reqOrg,r.curOrg,r.targetId].join(' ').toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  document.getElementById('resultCount').textContent = filtered.length + '건';
+  const tbody = document.getElementById('tbody');
+  const empty = document.getElementById('emptyState');
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  tbody.innerHTML = '';
+  filtered.forEach(r => {
+    const tr = document.createElement('tr');
+    const isAp = r.formType === '보임';
+    tr.innerHTML = `
+      <td class="td-id">${r.id.replace('KF-','')}</td>
+      <td><span class="badge ${isAp ? 'badge-appoint' : 'badge-dismiss'}">${r.formType}</span></td>
+      <td>
+        <div style="font-weight:600;font-size:13px;">${r.reqName||'-'}</div>
+        <div style="font-size:11px;color:var(--gray-400)">${r.reqOrg||''}</div>
+      </td>
+      <td>
+        <div style="font-weight:600;font-size:13px;">${r.targetName||'-'}</div>
+        <div style="font-size:11px;color:var(--gray-400)">${r.targetId||''}</div>
+      </td>
+      <td style="font-size:12px;">${r.reqType||'-'}</td>
+      <td style="font-size:12px;color:var(--gray-600)">${r.curOrg||'-'}</td>
+      <td style="font-size:12px;">${r.reqDate||'-'}</td>
+      <td style="font-size:11px;color:var(--gray-400)">${(r.submittedAt||'-').slice(0,10)}</td>
+      <td class="td-memo" onclick="event.stopPropagation()">
+        <input type="text" value="${(r.memo||'').replace(/"/g,'&quot;')}"
+          placeholder="메모..."
+          data-id="${r.id}"
+          onchange="saveMemo('${r.id}', this.value)"
+          onfocus="event.stopPropagation()">
+      </td>
+    `;
+    tr.addEventListener('click', () => openModal(r.id));
+    tbody.appendChild(tr);
+  });
+}
+
+// ── 메모 저장 ──────────────────────────────────────
+function saveMemo(id, val) {
+  const r = allData.find(x => x.id === id);
+  if (r) { r.memo = val; showToast('메모 저장됨'); }
+}
+
+// ── 상세 모달 ──────────────────────────────────────
+function openModal(id) {
+  const r = allData.find(x => x.id === id);
+  if (!r) return;
+  currentId = id;
+
+  document.getElementById('modalTitle').textContent = (r.targetName||'(이름없음)') + ' — ' + r.formType;
+  document.getElementById('modalSub').textContent   = '접수번호: ' + r.id + ' · 제출: ' + r.submittedAt;
+
+  const reasonLabels = {'1':'① 업무 성과/역량 부족','2':'② 리더십 이슈','3':'③ 개인 사유','4':'④ 본인 요청','5':'⑤ 사내이동','6':'⑥ 기타'};
+  const selectedReasons = (r.reasons||'').split(',').filter(Boolean).map(n=>reasonLabels[n]||n).join(', ');
+
+  let body = `
+    <div class="modal-section">
+      <div class="modal-section-title">요청 정보</div>
+      <div class="modal-grid">
+        <div><div class="modal-field-label">요청자</div><div class="modal-field-value">${r.reqName||'-'}</div></div>
+        <div><div class="modal-field-label">요청자 소속</div><div class="modal-field-value">${r.reqOrg||'-'}</div></div>
+        <div><div class="modal-field-label">요청 구분</div><div class="modal-field-value">${r.reqType||r.formType}</div></div>
+        <div><div class="modal-field-label">요청일</div><div class="modal-field-value">${r.reqDate||'-'}</div></div>
+      </div>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title">대상 정보</div>
+      <div class="modal-grid">
+        <div><div class="modal-field-label">대상자</div><div class="modal-field-value">${r.targetName||'-'}</div></div>
+        <div><div class="modal-field-label">사번</div><div class="modal-field-value">${r.targetId||'-'}</div></div>
+        <div><div class="modal-field-label">현 조직</div><div class="modal-field-value">${r.curOrg||'-'}</div></div>
+        <div><div class="modal-field-label">변경 후 조직</div><div class="modal-field-value">${r.newOrg||'-'}</div></div>
+        <div><div class="modal-field-label">현 직책</div><div class="modal-field-value">${r.curPos||'-'}</div></div>
+        <div><div class="modal-field-label">변경 후 직책</div><div class="modal-field-value">${r.newPos||'-'}</div></div>
+      </div>
+    </div>`;
+
+  if (r.formType === '보임') {
+    body += `
+    <div class="modal-section">
+      <div class="modal-section-title">보임 요청 사유</div>
+      <div class="modal-field-value textarea">${(r.reason||'-')}</div>
+    </div>`;
+    if (r.recommender || r.topLeader || r.collab1_name) {
+      body += `
+    <div class="modal-section">
+      <div class="modal-section-title">Calibration 참여자</div>
+      <div class="modal-grid">
+        <div><div class="modal-field-label">추천인</div><div class="modal-field-value">${r.recommender||'-'}</div></div>
+        <div><div class="modal-field-label">최상위 리더</div><div class="modal-field-value">${r.topLeader||'-'}</div></div>
+        <div><div class="modal-field-label">협업 실장 1</div><div class="modal-field-value">${r.collab1_name||'-'}</div></div>
+        <div><div class="modal-field-label">협업 실장 2</div><div class="modal-field-value">${r.collab2_name||'-'}</div></div>
+      </div>
+    </div>`;
+    }
+  } else {
+    body += `
+    <div class="modal-section">
+      <div class="modal-section-title">보임 해제 사유</div>
+      ${selectedReasons ? `<div class="modal-grid"><div class="modal-field wide"><div class="modal-field-label">선택 사유</div><div class="modal-field-value">${selectedReasons}</div></div></div>` : ''}
+      <div class="modal-field-value textarea" style="margin-top:8px;">${(r.reason||'-')}</div>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title">면담 기록</div>
+      <div class="modal-grid">
+        <div><div class="modal-field-label">면담 일시</div><div class="modal-field-value">${r.interviewDate||'-'}</div></div>
+        <div><div class="modal-field-label">면담자</div><div class="modal-field-value">${r.interviewName||'-'}</div></div>
+        <div class="modal-field wide"><div class="modal-field-label">주요 논의 내용</div><div class="modal-field-value textarea">${(r.interviewContent||'-')}</div></div>
+        <div class="modal-field wide"><div class="modal-field-label">대상자 수용 정도</div><div class="modal-field-value textarea">${(r.reaction||'-')}</div></div>
+        ${r.opinion ? `<div class="modal-field wide"><div class="modal-field-label">면담 후 의견</div><div class="modal-field-value textarea">${r.opinion}</div></div>` : ''}
+      </div>
+    </div>`;
+  }
+
+  document.getElementById('modalBody').innerHTML = body;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  currentId = null;
+}
+
+// ── PDF 출력 ──────────────────────────────────────
+function printDetail(id) {
+  const r = allData.find(x => x.id === id);
+  if (!r) return;
+  const reasonLabels = {'1':'① 업무성과/역량부족','2':'② 리더십이슈','3':'③ 개인사유','4':'④ 본인요청','5':'⑤ 사내이동','6':'⑥ 기타'};
+  const selReasons = (r.reasons||'').split(',').filter(Boolean).map(n=>reasonLabels[n]||n).join(', ');
+  const win = window.open('','_blank','width=800,height=1100');
+  win.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8">
+<title>직책${r.formType}요청서-${r.targetName}</title>
+<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:'Malgun Gothic',sans-serif;font-size:13px;color:#111;padding:32px 40px}.hdr{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #000;padding-bottom:12px;margin-bottom:22px}.logo{font-size:18px;font-weight:900;letter-spacing:.1em}.ttl{font-size:16px;font-weight:700;text-align:center}.sub{font-size:11px;color:#888;text-align:center}.sec{margin-bottom:18px}.sec-t{background:#111;color:#fff;padding:5px 12px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;padding:0 4px}.field{display:flex;flex-direction:column;gap:2px}.fl{font-size:10px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.05em}.fv{font-size:13px;color:#111;border-bottom:1px solid #ddd;padding-bottom:3px;min-height:20px}.wide{grid-column:span 2}.tb{background:#f8f8f8;border:1px solid #ddd;padding:10px 12px;font-size:12px;line-height:1.8;white-space:pre-wrap;min-height:50px}.signs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:36px}.sign{border:1px solid #ddd;text-align:center;padding:10px}.sign-l{font-size:10px;color:#888;margin-bottom:16px}.sign-line{border-top:1px solid #aaa;margin-top:20px;padding-top:4px;font-size:10px;color:#aaa}.footer{margin-top:28px;border-top:1px solid #ccc;padding-top:12px;display:flex;justify-content:space-between;font-size:11px;color:#999}@media print{body{padding:14px 20px}}</style>
+</head><body>
+<div class="hdr"><div class="logo">KRAFTON</div><div><div class="ttl">직책 ${r.formType} 요청서</div><div class="sub">접수번호: ${r.id} · 제출: ${r.submittedAt||'-'}</div></div><div style="font-size:11px;color:#999;text-align:right">HR Planning Team<br>Confidential</div></div>
+<div class="sec"><div class="sec-t">요청 정보</div><div class="grid">
+<div class="field"><div class="fl">요청자</div><div class="fv">${r.reqName||'-'}</div></div>
+<div class="field"><div class="fl">요청자 소속</div><div class="fv">${r.reqOrg||'-'}</div></div>
+<div class="field"><div class="fl">요청 구분</div><div class="fv">${r.reqType||r.formType}</div></div>
+<div class="field"><div class="fl">요청일</div><div class="fv">${r.reqDate||'-'}</div></div>
+</div></div>
+<div class="sec"><div class="sec-t">대상 정보</div><div class="grid">
+<div class="field"><div class="fl">대상자</div><div class="fv">${r.targetName||'-'}</div></div>
+<div class="field"><div class="fl">사번</div><div class="fv">${r.targetId||'-'}</div></div>
+<div class="field"><div class="fl">현 조직</div><div class="fv">${r.curOrg||'-'}</div></div>
+<div class="field"><div class="fl">변경 후 조직</div><div class="fv">${r.newOrg||'-'}</div></div>
+<div class="field"><div class="fl">현 직책</div><div class="fv">${r.curPos||'-'}</div></div>
+<div class="field"><div class="fl">변경 후 직책</div><div class="fv">${r.newPos||'-'}</div></div>
+</div></div>
+${r.formType==='보임'?`
+<div class="sec"><div class="sec-t">보임 요청 사유</div><div class="tb">${r.reason||'-'}</div></div>
+${(r.recommender||r.topLeader)?`<div class="sec"><div class="sec-t">Calibration 참여자</div><div class="grid">
+<div class="field"><div class="fl">추천인</div><div class="fv">${r.recommender||'-'}</div></div>
+<div class="field"><div class="fl">최상위 리더</div><div class="fv">${r.topLeader||'-'}</div></div>
+<div class="field"><div class="fl">협업 실장 1</div><div class="fv">${r.collab1_name||'-'}</div></div>
+<div class="field"><div class="fl">협업 실장 2</div><div class="fv">${r.collab2_name||'-'}</div></div>
+</div></div>`:''}
+`:`
+<div class="sec"><div class="sec-t">보임 해제 사유</div>
+${selReasons?`<div class="grid"><div class="field wide"><div class="fl">선택 사유</div><div class="fv">${selReasons}</div></div></div>`:''}
+<div class="tb" style="margin-top:8px">${r.reason||'-'}</div></div>
+<div class="sec"><div class="sec-t">면담 기록</div><div class="grid">
+<div class="field"><div class="fl">면담 일시</div><div class="fv">${r.interviewDate||'-'}</div></div>
+<div class="field"><div class="fl">면담자</div><div class="fv">${r.interviewName||'-'}</div></div>
+<div class="field wide"><div class="fl">주요 논의 내용</div><div class="tb" style="margin-top:4px">${r.interviewContent||'-'}</div></div>
+<div class="field wide"><div class="fl">대상자 수용 정도</div><div class="tb" style="margin-top:4px">${r.reaction||'-'}</div></div>
+${r.opinion?`<div class="field wide"><div class="fl">면담 후 의견</div><div class="tb" style="margin-top:4px">${r.opinion}</div></div>`:''}
+</div></div>
+`}
+<div class="signs">
+<div class="sign"><div class="sign-l">작성자</div><div class="sign-line">${r.reqName||''}</div></div>
+<div class="sign"><div class="sign-l">HR 검토</div><div class="sign-line">&nbsp;</div></div>
+<div class="sign"><div class="sign-l">최종 승인</div><div class="sign-line">&nbsp;</div></div>
+</div>
+<div class="footer"><span>KRAFTON HR Planning Team · Confidential</span><span>출력일: ${new Date().toLocaleDateString('ko-KR')}</span></div>
+<script>window.onload=()=>window.print();<\/script>
+</body></html>`);
+  win.document.close();
+}
+
+// ── CSV 내보내기 ──────────────────────────────────────
+function exportCSV() {
+  if (!allData.length) { showToast('내보낼 데이터가 없습니다.', true); return; }
+  const headers = ['접수번호','유형','요청구분','요청자','요청자소속','대상자','사번','요청일','현조직','변경후조직','현직책','변경후직책','상태','제출일시'];
+  const rows = allData.map(r => [r.id,r.formType,r.reqType,r.reqName,r.reqOrg,r.targetName,r.targetId,r.reqDate,r.curOrg,r.newOrg,r.curPos,r.newPos,r.status,r.submittedAt].map(v=>`"${(v||'').replace(/"/g,'""')}"`));
+  const csv = '\uFEFF' + [headers, ...rows].map(r=>r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+  a.download = `직책보임요청_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+}
+
+// ── 토스트 ──────────────────────────────────────
+function showToast(msg, isWarn) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = isWarn ? '#dc2626' : '#0a0a0a';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
